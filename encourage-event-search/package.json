@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "csv-parser": "^3.2.1",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest"
@@ -19,4 +20,3 @@
     "typescript": "^5.7"
   }
 }
-

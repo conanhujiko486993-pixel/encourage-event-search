@@ -1,16 +1,105 @@
 'use client'
 import {useMemo,useState} from 'react'
 type EventItem={id:string;status:string;title:string;genre:string;needs:string;start:string;startLabel:string;endLabel:string;url:string}
-const dateKey=(s:string)=>s?s.slice(0,10):''
 export default function SearchApp({initialEvents}:{initialEvents:EventItem[]}){
- const [q,setQ]=useState(''); const [genre,setGenre]=useState(''); const [needs,setNeeds]=useState(''); const [from,setFrom]=useState(''); const [to,setTo]=useState(''); const [onlyOpen,setOnlyOpen]=useState(true)
- const genres=useMemo(()=>Array.from(new Set(initialEvents.flatMap(e=>e.genre.split(',').map(x=>x.trim())).filter(Boolean))).sort(),[initialEvents])
- const needOptions=useMemo(()=>Array.from(new Set(initialEvents.flatMap(e=>e.needs.split(',').map(x=>x.trim())).filter(Boolean))).sort(),[initialEvents])
- const filtered=useMemo(()=>initialEvents.filter(e=>{
-   const needle=q.trim().toLowerCase(); const d=dateKey(e.start)
-   return (!onlyOpen||e.status.includes('受付中'))&&(!needle||e.title.toLowerCase().includes(needle))&&(!genre||e.genre.includes(genre))&&(!needs||e.needs.includes(needs))&&(!from||!!d&&d>=from)&&(!to||!!d&&d<=to)
- }).sort((a,b)=>(a.start||'9999').localeCompare(b.start||'9999')),[initialEvents,q,genre,needs,from,to,onlyOpen])
- const clear=()=>{setQ('');setGenre('');setNeeds('');setFrom('');setTo('');setOnlyOpen(true)}
+const [q,setQ]=useState(''); const [genre,setGenre]=useState(''); const [needs,setNeeds]=useState(''); const [from,setFrom]=useState(''); const [to,setTo]=useState(''); 
+const [onlyOpen,setOnlyOpen]=useState(true)
+const genres=useMemo(()=>Array.from(new Set(initialEvents.flatMap(e=>e.genre.split(',').map(x=>x.trim())).filter(Boolean))).sort(),[initialEvents])
+const needOptions=useMemo(()=>Array.from(new Set(initialEvents.flatMap(e=>e.needs.split(',').map(x=>x.trim())).filter(Boolean))).sort(),[initialEvents])
+const filtered = useMemo(
+  () =>
+    initialEvents
+      .filter((e) => {
+
+  if (e.id === "5005830X5618043") {
+    console.log({
+      from,
+      start: e.start
+    });
+  }
+
+  const eventDate = e.start
+    ? new Date(e.start)
+    : null;
+
+        // 日付検索時は日時未登録イベントを除外
+        if ((from || to) && !eventDate) {
+          return false;
+        }
+
+        // 受付中のみ
+        if (
+          onlyOpen &&
+          !e.status.includes("受付中")
+        ) {
+          return false;
+        }
+
+        // イベント名検索
+        if (
+          q &&
+          !e.title
+            .toLowerCase()
+            .includes(q.toLowerCase())
+        ) {
+          return false;
+        }
+
+        // ジャンル検索
+        if (
+          genre &&
+          !e.genre.includes(genre)
+        ) {
+          return false;
+        }
+
+        // ニーズ検索
+        if (
+          needs &&
+          !e.needs.includes(needs)
+        ) {
+          return false;
+        }
+
+        // 開始日
+        if (from && eventDate) {
+          const fromDate = new Date(
+            from + "T00:00:00"
+          );
+
+          if (eventDate < fromDate) {
+            return false;
+          }
+        }
+
+        // 終了日
+        if (to && eventDate) {
+          const limit = new Date(
+            to + "T23:59:59"
+          );
+
+          if (eventDate > limit) {
+            return false;
+          }
+        }
+
+        return true;
+      })
+      .sort((a, b) =>
+        (a.start || "")
+          .localeCompare(b.start || "")
+      ),
+  [
+    initialEvents,
+    q,
+    genre,
+    needs,
+    from,
+    to,
+    onlyOpen
+  ]
+);
+const clear=()=>{setQ('');setGenre('');setNeeds('');setFrom('');setTo('');setOnlyOpen(true)}
  return <main>
   <header><div className="wrap"><p className="eyebrow">EN-COURAGE EVENT FINDER</p><h1>イベントを、必要なときに。</h1><p className="lead">日時・イベント名・ジャンル・ニーズから絞り込み、申込ページへ直接移動できます。</p></div></header>
   <div className="wrap body">
@@ -24,7 +113,10 @@ export default function SearchApp({initialEvents}:{initialEvents:EventItem[]}){
     <button className="clear" onClick={clear}>条件をクリア</button>
    </section>
    <div className="summary"><strong>{filtered.length.toLocaleString()}</strong> 件のイベント</div>
-   <section className="cards">{filtered.slice(0,300).map(e=><article key={e.id}>
+   | from:{from} | first:{filtered[0]?.start} | firstLabel:{filtered[0]?.startLabel} | fifth:{filtered[4]?.start} | ★★★DEBUG★★★ first title:{filtered[0]?.title} | card title:{filtered.slice(0,300)[0]?.title}
+   
+   先頭カード:
+{filtered[0]?.title}<section className="cards">{filtered.slice(0,300).map((e,index) =><article key={`${e.id}-${e.start}-${index}`}>
     <div className="meta"><span className="status">{e.status||'イベント'}</span><time>{e.startLabel||'日時未登録'} {e.endLabel}</time></div>
     <h2>{e.title}</h2>
     <div className="tags">{e.genre.split(',').filter(Boolean).slice(0,6).map(x=><span key={x}>{x.trim()}</span>)}</div>
